@@ -209,7 +209,7 @@ const liamAudio={ctx:null,musicOn:true,sfxOn:true,musicTimer:null,step:0,notes:[
  case 3: // koala-like nasal grumble
   this.tone(180,.23,.16,'sawtooth','fx',0,115);this.tone(145,.22,.09,'triangle','fx',.16,135);break;
  case 1:case 7: // Butterfly: soft, papery wing flutters rather than a vocal call.
-  for(let i=0;i<7;i++){const t=i*.062;this.breath(.075,.033,950+(i%3)*170);this.tone(145+(i%2)*32,.068,.015,'triangle','fx',t,90);}
+  for(let i=0;i<7;i++){const t=i*.062;this.breath(.075,.033,950+(i%3)*170,t);this.tone(145+(i%2)*32,.068,.015,'triangle','fx',t,90);}
   break;
  case 4:case 8: // lizard chirrup
   for(let i=0;i<3;i++)this.tone((440+i*70)*up,.09,.09,'triangle','fx',i*.10,(720+i*80)*up);break;
@@ -233,7 +233,7 @@ const liamAudio={ctx:null,musicOn:true,sfxOn:true,musicTimer:null,step:0,notes:[
   const strongest=[...groups].sort((a,b)=>b.indices.length-a.indices.length)[0];
   this.animalCall(strongest.type,'match');
  },
- breath(duration=.3,volume=.08,cutoff=1200){try{const ctx=this.ctx;if(!ctx)return;if(!this.noiseBuffer){const len=Math.round(ctx.sampleRate*.5),b=ctx.createBuffer(1,len,ctx.sampleRate),data=b.getChannelData(0);for(let i=0;i<len;i++)data[i]=Math.random()*2-1;this.noiseBuffer=b}
+ breath(duration=.3,volume=.08,cutoff=1200,delay=0){try{const ctx=this.ctx;if(!ctx)return;if(!this.noiseBuffer){const len=Math.round(ctx.sampleRate*.5),b=ctx.createBuffer(1,len,ctx.sampleRate),data=b.getChannelData(0);for(let i=0;i<len;i++)data[i]=Math.random()*2-1;this.noiseBuffer=b}
  const osc=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime;
  osc.buffer=this.noiseBuffer;filter.type='bandpass';filter.frequency.value=cutoff;filter.Q.value=.7;
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
