@@ -208,8 +208,9 @@ const liamAudio={ctx:null,musicOn:true,sfxOn:true,musicTimer:null,step:0,notes:[
   this.tone(720*up,.18,.14,'sawtooth','fx',.02,1420*up);this.tone(920*up,.18,.12,'triangle','fx',.2,510);break;
  case 3: // koala-like nasal grumble
   this.tone(180,.23,.16,'sawtooth','fx',0,115);this.tone(145,.22,.09,'triangle','fx',.16,135);break;
- case 1:case 7: // butterfly fluttering chirps
-  for(let i=0;i<4;i++)this.tone((850+i*80)*up,.083,.065,'sine','fx',i*.073,(1200+i*85)*up);break;
+ case 1:case 7: // Butterfly: soft, papery wing flutters rather than a vocal call.
+  for(let i=0;i<7;i++){const t=i*.062;this.breath(.075,.033,950+(i%3)*170);this.tone(145+(i%2)*32,.068,.015,'triangle','fx',t,90);}
+  break;
  case 4:case 8: // lizard chirrup
   for(let i=0;i<3;i++)this.tone((440+i*70)*up,.09,.09,'triangle','fx',i*.10,(720+i*80)*up);break;
  }
@@ -217,11 +218,15 @@ const liamAudio={ctx:null,musicOn:true,sfxOn:true,musicTimer:null,step:0,notes:[
  },
  // Original cheerful two-syllable 'woo-hoo' style sound, not a sample from another game.
  bigCheer(){if(!this.sfxOn)return;this.init();if(!this.ctx)return;
-  this.tone(325,.24,.12,'sawtooth','fx',0,610);
-  this.tone(480,.22,.09,'triangle','fx',.04,725);
-  this.tone(430,.20,.12,'sawtooth','fx',.27,880);
-  this.tone(670,.24,.085,'triangle','fx',.3,1120);
-  [523.25,659.25,783.99,1046.5].forEach((n,i)=>this.tone(n,.22,.065,'sine','fx',.46+i*.095));
+  // Impact first: low jungle-drum thump plus a short wooden strike.
+  this.tone(155,.26,.19,'sine','fx',0,49);
+  this.tone(270,.095,.11,'triangle','fx',.012,110);
+  // A bright, original two-syllable celebratory "yeah!"-like rise.
+  this.tone(310,.18,.11,'sawtooth','fx',.16,510);
+  this.tone(470,.16,.10,'triangle','fx',.20,680);
+  this.tone(440,.22,.12,'sawtooth','fx',.37,840);
+  this.tone(660,.25,.08,'triangle','fx',.40,1060);
+  [523.25,659.25,783.99,1046.5].forEach((n,i)=>this.tone(n,.24,.057,'sine','fx',.56+i*.09));
  },
  matchCall(groups){if(!this.sfxOn||!groups.length)return;
   // A single species call per cascade avoids nine simultaneous voices on large clears.
