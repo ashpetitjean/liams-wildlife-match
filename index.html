@@ -155,94 +155,58 @@ let mask=[],collected=Array(names.length).fill(0),cleared=0,brokenRocks=0,create
 const cfg=()=>LEVELS[(level-1)%LEVELS.length],goal=()=>cfg().stars+Math.floor((level-1)/LEVELS.length)*250;
 const idx=(r,c)=>r*cols+c,slot=i=>[Math.floor(i/cols),i%cols],inside=(r,c)=>r>=0&&r<rows&&c>=0&&c<cols;
 
-// Original, lively rainforest soundtrack synthesized locally without third-party assets.
-const liamAudio={ctx:null,musicOn:true,sfxOn:true,musicTimer:null,step:0,notes:[293.66,349.23,392,440,523.25,440,392,349.23,293.66,261.63,293.66,349.23,392,349.23,293.66,261.63],
- init(){try{if(!this.ctx){let Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;this.ctx=new Audio();this.master=this.ctx.createGain();this.master.gain.value=.85;this.master.connect(this.ctx.destination)}if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});if(this.musicOn)this.beginMusic()}catch(e){this.ctx=null}},
- tone(freq,duration,volume=.1,kind='sine',bus='fx',delay=0,endFreq=null){if(!this.ctx)return;try{const now=this.ctx.currentTime+delay,osc=this.ctx.createOscillator(),g=this.ctx.createGain();osc.type=kind;osc.frequency.setValueAtTime(freq,now);if(endFreq)osc.frequency.exponentialRampToValueAtTime(Math.max(40,endFreq),now+duration);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(Math.max(.00011,volume),now+.016);g.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(g);g.connect(this.master);osc.start(now);osc.stop(now+duration+.025)}catch(e){}},
- effect(type,level=0){if(!this.sfxOn)return;this.init();if(!this.ctx)return;let p=Math.min(level,4);switch(type){
- case 'select':this.tone(510,.065,.022,'sine');break;
- case 'swap':this.tone(310,.105,.044,'triangle','fx',0,540);this.tone(590,.08,.025,'sine','fx',.08);break;
- case 'nope':this.tone(275,.12,.038,'triangle','fx',0,200);break;
- case 'pop':this.tone(680+p*85,.1,.062,'sine','fx',0,370+p*45);this.tone(870+p*90,.12,.035,'triangle','fx',.065,520);break;
- case 'rock':this.tone(145,.20,.13,'triangle','fx',0,72);this.tone(100,.16,.06,'sawtooth','fx',.025,60);break;
- case 'vine':this.tone(390,.12,.05,'sine','fx',0,630);break;
- case 'boost':this.tone(350,.16,.07,'triangle');this.tone(540,.18,.05,'sine','fx',.09);this.tone(790,.29,.05,'sine','fx',.19);break;
- case 'power':this.tone(540,.20,.08,'triangle');this.tone(850,.25,.08,'sine','fx',.08);this.tone(1220,.3,.06,'sine','fx',.2);break;
- case 'win':for(let i=0;i<5;i++)this.tone([392,523.25,587.3,783.99,1046.5][i],.42,.095,'sine','fx',i*.14);break;
- case 'fail':this.tone(392,.3,.065,'triangle');this.tone(294,.32,.06,'triangle','fx',.14);break;
- case 'map':this.tone(440,.14,.05,'sine');this.tone(587.33,.2,.055,'sine','fx',.12);break;
- }} ,
- tick(){if(!this.musicOn||!this.ctx||this.ctx.state!=='running')return;
- const j=this.step++%128,bar=Math.floor(j/16)%4,pos=j%16,section=Math.floor(j/64);
- const patterns=[
- [392,0,523.25,587.33,0,523.25,440,0,392,440,523.25,0,587.33,523.25,440,0],
- [440,0,587.33,659.25,587.33,0,523.25,440,392,0,523.25,659.25,0,587.33,523.25,0],
- [349.23,392,523.25,0,587.33,523.25,392,349.23,293.66,392,440,0,523.25,0,440,392],
- [392,523.25,659.25,0,783.99,659.25,587.33,0,523.25,587.33,659.25,523.25,440,392,523.25,0]];
- let note=patterns[bar][pos];if(section&&pos===6)note=[783.99,659.25,698.46,880][bar];
- if(note){this.tone(note,.19,.066,bar%2?'triangle':'sine','music');if(pos%4===0)this.tone(note/2,.38,.032,'triangle','music',.03)}
- // Deep wooden drum, hand claps, kalimba-like high notes, and a soft bassline.
- if(pos%4===0){this.tone([130.81,146.83,174.61,196][bar],.27,.061,'triangle','music');this.tone(95,.14,.095,'sine','music',.02,48)}
- if(pos%4===2){this.tone(216,.095,.062,'triangle','music',.01,125);this.tone(680,.045,.023,'sine','music',.07,420)}
- if(pos%2===1){this.tone(710,.053,.026,'triangle','music',.02,450);if(section)this.tone(930,.032,.014,'sine','music',.05,570)}
- if(pos===4||pos===12){this.tone([659,698,784,880][bar],.14,.042,'sine','music',.1)}
- if(pos===0||pos===8){this.tone([196,220,174.61,196][bar],.42,.038,'triangle','music',.04)}
- if(pos===3||pos===11){this.tone(410,.08,.025,'sawtooth','music',.01,260)}
- if(section&&pos===15){this.tone(125,.12,.04,'triangle','music',0,70)}
- // Wildlife calls appear at different phrases, instead of the same five-second loop.
- if((pos===7&&bar%2===0)||(pos===14&&bar%2===1)){
-  this.tone(940+(bar*66),.19,.020,'sine','music',.02,1320+(bar*45));
-  this.tone(1280+(bar*60),.14,.017,'sine','music',.25,760+(bar*45))
- }
- if(j===31||j===63)this.tone(185,.27,.032,'triangle','music',.08,140)
+// Recorded percussion and wildlife replace the earlier synthesized soundtrack.
+// Wikimedia Commons hosts the original audio; see AUDIO_CREDITS.md for authors and licences.
+const audioFile=name=>'https://commons.wikimedia.org/wiki/Special:Redirect/file/'+encodeURIComponent(name);
+const soundFiles={
+ frog:'Single Frog Croak.oga',
+ cockatoo:'Yellow-tailed Black Cockatoos.ogg',
+ koala:'Perception-of-Male-Caller-Identity-in-Koalas-(Phascolarctos-cinereus)-Acoustic-Analysis-and-pone.0020329.s001.ogv',
+ lizard:'HouseGeckoChirp.ogg',
+ bird:'LaughingKookaburra.ogg',
+ drums:'Handpercs.ogg',
+ accent:'Drums.ogg'
+};
+const liamAudio={
+ musicOn:true,sfxOn:true,music:null,accent:null,ambience:null,unlocked:false,lastAnimal:0,
+ init(){
+  if(!this.unlocked){this.unlocked=true;this.music=new Audio(audioFile(soundFiles.drums));this.music.loop=true;this.music.volume=.32;this.music.preload='auto';
+   this.accent=new Audio(audioFile(soundFiles.accent));this.accent.loop=true;this.accent.volume=.10;this.accent.preload='none';
+   this.ambience=new Audio(audioFile(soundFiles.bird));this.ambience.loop=true;this.ambience.volume=.055;this.ambience.preload='none';
+  }
+  if(this.musicOn)this.beginMusic();
  },
- // Synthetic wildlife calls for the species matched, as well as their special boosters.
- animalCall(type,power){if(!this.sfxOn)return;this.init();if(!this.ctx)return;
- let up=power==='wild'?1.22:1;
- switch(type%9){
- case 0:case 6: // tree-frog croak, two throaty pulses
-  this.tone(176*up,.18,.14,'sawtooth','fx',0,118*up);this.tone(143*up,.22,.11,'triangle','fx',.17,96*up);break;
- case 2: // carpet python: breathy rustle and descending hiss
-  this.breath(.36,.095,1450);this.tone(420,.26,.05,'sawtooth','fx',.05,210);break;
- case 5: // cockatoo-like rising, doubled squawk
-  this.tone(720*up,.18,.14,'sawtooth','fx',.02,1420*up);this.tone(920*up,.18,.12,'triangle','fx',.2,510);break;
- case 3: // koala-like nasal grumble
-  this.tone(180,.23,.16,'sawtooth','fx',0,115);this.tone(145,.22,.09,'triangle','fx',.16,135);break;
- case 1:case 7: // Butterfly: soft, papery wing flutters rather than a vocal call.
-  for(let i=0;i<7;i++){const t=i*.062;this.breath(.075,.033,950+(i%3)*170,t);this.tone(145+(i%2)*32,.068,.015,'triangle','fx',t,90);}
-  break;
- case 4:case 8: // lizard chirrup
-  for(let i=0;i<3;i++)this.tone((440+i*70)*up,.09,.09,'triangle','fx',i*.10,(720+i*80)*up);break;
- }
- if(power==='wild'){this.tone(920,.23,.082,'sine','fx',.22,1560)}
+ playRecorded(file,volume=.35,offset=0){
+  if(!this.sfxOn)return;
+  try{const a=new Audio(audioFile(file));a.volume=volume;a.preload='auto';
+   a.addEventListener('loadedmetadata',()=>{if(offset&&Number.isFinite(a.duration)&&a.duration>offset+1)a.currentTime=offset},{once:true});
+   a.play().catch(()=>{});setTimeout(()=>{a.pause();a.src=''},file===soundFiles.koala?3300:2100);
+  }catch(e){}
  },
- // Original cheerful two-syllable 'woo-hoo' style sound, not a sample from another game.
- bigCheer(){if(!this.sfxOn)return;this.init();if(!this.ctx)return;
-  // Impact first: low jungle-drum thump plus a short wooden strike.
-  this.tone(155,.26,.19,'sine','fx',0,49);
-  this.tone(270,.095,.11,'triangle','fx',.012,110);
-  // A bright, original two-syllable celebratory "yeah!"-like rise.
-  this.tone(310,.18,.11,'sawtooth','fx',.16,510);
-  this.tone(470,.16,.10,'triangle','fx',.20,680);
-  this.tone(440,.22,.12,'sawtooth','fx',.37,840);
-  this.tone(660,.25,.08,'triangle','fx',.40,1060);
-  [523.25,659.25,783.99,1046.5].forEach((n,i)=>this.tone(n,.24,.057,'sine','fx',.56+i*.09));
+ // Real wildlife where available. Non-vocal animals use a quiet natural foley cue.
+ animalCall(type,power){if(!this.sfxOn)return;this.init();
+  const t=type%9;
+  if(t===0||t===6)this.playRecorded(soundFiles.frog,.44);
+  else if(t===5)this.playRecorded(soundFiles.cockatoo,.30,1);
+  else if(t===3)this.playRecorded(soundFiles.koala,.38,1);
+  else if(t===4||t===8)this.playRecorded(soundFiles.lizard,.34);
+  else if(t===2)this.playRecorded(soundFiles.accent,.18,1); // snakes hiss quietly; avoid falsely labelled animal calls
+  else this.playRecorded(soundFiles.drums,.11,2); // butterflies are silent; soft rhythmic flutter cue
  },
- matchCall(groups){if(!this.sfxOn||!groups.length)return;
-  // A single species call per cascade avoids nine simultaneous voices on large clears.
-  const strongest=[...groups].sort((a,b)=>b.indices.length-a.indices.length)[0];
-  this.animalCall(strongest.type,'match');
+ matchCall(groups){if(!this.sfxOn||!groups.length)return;let now=Date.now();if(now-this.lastAnimal<450)return;this.lastAnimal=now;
+  const strongest=[...groups].sort((a,b)=>b.indices.length-a.indices.length)[0];this.animalCall(strongest.type,'match');
  },
- breath(duration=.3,volume=.08,cutoff=1200,delay=0){try{const ctx=this.ctx;if(!ctx)return;if(!this.noiseBuffer){const len=Math.round(ctx.sampleRate*.5),b=ctx.createBuffer(1,len,ctx.sampleRate),data=b.getChannelData(0);for(let i=0;i<len;i++)data[i]=Math.random()*2-1;this.noiseBuffer=b}
- const osc=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime+delay;
- osc.buffer=this.noiseBuffer;filter.type='bandpass';filter.frequency.value=cutoff;filter.Q.value=.7;
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
- osc.connect(filter);filter.connect(g);g.connect(this.master);osc.start(t);osc.stop(t+duration+.025)
- }catch(e){}},
- beginMusic(){if(!this.musicOn||this.musicTimer||!this.ctx)return;this.musicTimer=setInterval(()=>this.tick(),174);this.tick()},
- stopMusic(){if(this.musicTimer){clearInterval(this.musicTimer);this.musicTimer=null}},
- toggleMusic(){this.musicOn=!this.musicOn;document.getElementById('music-toggle').setAttribute('aria-pressed',String(this.musicOn));if(this.musicOn){this.init();this.effect('map')}else this.stopMusic()},
- toggleFx(){this.sfxOn=!this.sfxOn;document.getElementById('sfx-toggle').setAttribute('aria-pressed',String(this.sfxOn));if(this.sfxOn)this.effect('select')}
+ bigCheer(){if(!this.sfxOn)return;this.playRecorded(soundFiles.drums,.55,0)},
+ effect(type){if(!this.sfxOn)return;
+  if(type==='power'||type==='win'||type==='boost'||type==='rock')this.playRecorded(soundFiles.drums,type==='win'?.48:.22,type==='win'?0:2);
+  else if(type==='map')this.playRecorded(soundFiles.lizard,.13);
+ },
+ beginMusic(){if(!this.unlocked||!this.musicOn)return;
+  this.music?.play().catch(()=>{});this.accent?.play().catch(()=>{});this.ambience?.play().catch(()=>{});
+ },
+ stopMusic(){for(const a of [this.music,this.accent,this.ambience])a?.pause()},
+ toggleMusic(){this.musicOn=!this.musicOn;document.getElementById('music-toggle').setAttribute('aria-pressed',String(this.musicOn));if(this.musicOn)this.init();else this.stopMusic()},
+ toggleFx(){this.sfxOn=!this.sfxOn;document.getElementById('sfx-toggle').setAttribute('aria-pressed',String(this.sfxOn));if(this.sfxOn)this.effect('map')}
 };
 let maxUnlocked=1,trailVisible=false;
 try{maxUnlocked=Math.max(1,Math.min(LEVELS.length,Number(localStorage.getItem('liamUnlocked')||'1')||1))}catch(e){}
