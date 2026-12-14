@@ -196,8 +196,8 @@ const liamAudio={ctx:null,musicOn:true,sfxOn:true,musicTimer:null,step:0,notes:[
  }
  if(j===31||j===63)this.tone(185,.27,.032,'triangle','music',.08,140)
  },
- // Voice-like, short synthetic wildlife calls triggered when special boosters activate.
- animalCall(type,power){if(!this.sfxOn||!this.ctx)return;
+ // Synthetic wildlife calls for the species matched, as well as their special boosters.
+ animalCall(type,power){if(!this.sfxOn)return;this.init();if(!this.ctx)return;
  let up=power==='wild'?1.22:1;
  switch(type%9){
  case 0:case 6: // tree-frog croak, two throaty pulses
@@ -214,6 +214,19 @@ const liamAudio={ctx:null,musicOn:true,sfxOn:true,musicTimer:null,step:0,notes:[
   for(let i=0;i<3;i++)this.tone((440+i*70)*up,.09,.09,'triangle','fx',i*.10,(720+i*80)*up);break;
  }
  if(power==='wild'){this.tone(920,.23,.082,'sine','fx',.22,1560)}
+ },
+ // Original cheerful two-syllable 'woo-hoo' style sound, not a sample from another game.
+ bigCheer(){if(!this.sfxOn)return;this.init();if(!this.ctx)return;
+  this.tone(325,.24,.12,'sawtooth','fx',0,610);
+  this.tone(480,.22,.09,'triangle','fx',.04,725);
+  this.tone(430,.20,.12,'sawtooth','fx',.27,880);
+  this.tone(670,.24,.085,'triangle','fx',.3,1120);
+  [523.25,659.25,783.99,1046.5].forEach((n,i)=>this.tone(n,.22,.065,'sine','fx',.46+i*.095));
+ },
+ matchCall(groups){if(!this.sfxOn||!groups.length)return;
+  // A single species call per cascade avoids nine simultaneous voices on large clears.
+  const strongest=[...groups].sort((a,b)=>b.indices.length-a.indices.length)[0];
+  this.animalCall(strongest.type,'match');
  },
  breath(duration=.3,volume=.08,cutoff=1200){try{const ctx=this.ctx;if(!ctx)return;if(!this.noiseBuffer){const len=Math.round(ctx.sampleRate*.5),b=ctx.createBuffer(1,len,ctx.sampleRate),data=b.getChannelData(0);for(let i=0;i<len;i++)data[i]=Math.random()*2-1;this.noiseBuffer=b}
  const osc=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain(),t=ctx.currentTime;
@@ -355,7 +368,9 @@ async function cascade(token,initialPower=[],partner={}){let total=0,createdPowe
  for(let chain=0;chain<22;chain++){
   let groups=findRuns(),hit=new Set(groups.flatMap(g=>g.indices)),trigger=chain===0?initialPower:[];
   if(!hit.size&&!trigger.length)break;stages++;for(let i of trigger)if(cells[i])hit.add(i);
-  let {affected,directRocks}=expandPower(hit,trigger,partner);
+  let {affected,directRocks,fired}=expandPower(hit,trigger,partner);
+  if(groups.length)liamAudio.matchCall(groups);
+  if(fired.size || groups.some(g=>g.indices.length>=5))liamAudio.bigCheer();
   let keepers=choosePowerAwards(groups,chain);
   for(let [i,p] of keepers){if(addPower(i,p)){affected.delete(i);createdPowers++;liamAudio.effect('power')}}
   let damage=new Set(directRocks),vineHits=new Set();
