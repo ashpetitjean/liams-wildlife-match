@@ -1,0 +1,30 @@
+name: Build Zero Gravity audio
+on:
+  push:
+    branches: [stack-empire]
+    paths: [".github/workflows/stack-empire-audio.yml", "stack-empire/generate_zero_gravity.py"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render-audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stack-empire
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.3.5 scipy==1.17.0
+      - run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python stack-empire/generate_zero_gravity.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stack-empire/zero-gravity.mp3
+          git diff --cached --quiet && exit 0
+          git commit -m "Add Zero Gravity gameplay audio"
+          git pull --rebase origin stack-empire
+          git push origin HEAD:stack-empire
